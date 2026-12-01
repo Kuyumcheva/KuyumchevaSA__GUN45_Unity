@@ -55,18 +55,18 @@ namespace Tactics.Units {
                 return availableMoves;
             }
 
-            CollectMoves(unit, _forwardOffsets, unit.ForwardDirection, availableMoves);
-            CollectMoves(unit, _backwardOffsets, 1, availableMoves);
+            CollectMoves(unit, _forwardOffsets, isForward: true, availableMoves);
+            CollectMoves(unit, _backwardOffsets, isForward: false, availableMoves);
 
             return availableMoves;
         }
 
-        private void CollectMoves(Unit unit, int[,] offsets, int yDirection, List<MoveInfo> result)
+        private void CollectMoves(Unit unit, int[,] offsets, bool isForward, List<MoveInfo> result)
         {
             for (int i = 0; i < offsets.GetLength(0); i++)
             {
                 int targetX = unit.Cell.X + offsets[i, 0];
-                int targetY = unit.Cell.Y + offsets[i, 1] * yDirection;
+                int targetY = unit.Cell.Y + offsets[i, 1] * unit.ForwardDirection;
 
                 Cell targetCell = GetCell(targetX, targetY);
 
@@ -77,7 +77,7 @@ namespace Tactics.Units {
 
                 if (targetCell.Unit == null)
                 {
-                    if (yDirection == unit.ForwardDirection)
+                    if (isForward)
                     {
                         result.Add(new MoveInfo { TargetCell = targetCell });
                     }
@@ -90,7 +90,10 @@ namespace Tactics.Units {
                     continue;
                 }
 
-                Cell behindCell = GetCell(targetX + offsets[i, 0], targetY + offsets[i, 1] * yDirection);
+                int behindX = targetX + offsets[i, 0];
+                int behindY = targetY + offsets[i, 1] * unit.ForwardDirection;
+
+                Cell behindCell = GetCell(behindX, behindY);
 
                 if (behindCell != null && behindCell.Unit == null)
                 {
