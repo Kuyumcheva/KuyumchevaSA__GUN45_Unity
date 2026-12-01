@@ -13,7 +13,8 @@ namespace Tactics.Units
 
         public Cell Cell { get; set; }
 
-        // Куда фишка ходит «вперёд»: у белых это +1 (вверх по Y), у чёрных -1 (вниз)
+        public UnitType Type { get; set; }
+
         public int ForwardDirection { get; set; }
 
         private MeshRenderer _meshRenderer;
@@ -39,9 +40,17 @@ namespace Tactics.Units
             _meshRenderer.material.color = Player == Player.White ? Color.white : Color.black;
         }
 
+        public void Promote()
+        {
+            Type = UnitType.King;
+
+            _meshRenderer.material.color = Player == Player.White
+                ? Color.red
+                : new Color(0.35f, 0.6f, 0.9f);
+        }
+
         public void OnPointerEnter(PointerEventData eventData)
         {
-            // Подсветим клетку, на которой стоим — фишка закрывает клетку от луча
             if (Cell != null && Cell != _highlightedCell)
             {
                 Cell.OnPointerEnter(eventData);
@@ -60,7 +69,6 @@ namespace Tactics.Units
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            // Клик по фишке = клик по её клетке
             if (Cell != null)
             {
                 Cell.OnPointerClick(eventData);

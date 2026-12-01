@@ -12,4 +12,10 @@ namespace Primitives
         Select,  
         Move     
     }
+
+    public enum UnitType
+    {
+        Checker,
+        King
+    }
 }

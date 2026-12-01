@@ -17,6 +17,7 @@ namespace Tactics.Controllers.Commands {
         private Cell _pendingTargetCell;
         private Battlefield.MoveInfo _pendingMove;
         private List<Battlefield.MoveInfo> _availableMoves = new List<Battlefield.MoveInfo>();
+        private List<Cell> _highlightedCells = new List<Cell>();
 
         public void Interact(Cell cell)
         {
@@ -77,11 +78,31 @@ namespace Tactics.Controllers.Commands {
             Cancel();
 
             _selectedCell = cell;
-            _selectedCell.SetSelected(true);
 
             HighlightMoves();
+
+            bool hasCapture = false;
+
+            for (int i = 0; i < _availableMoves.Count; i++)
+            {
+                if (_availableMoves[i].CapturedCell != null)
+                {
+                    hasCapture = true;
+                    break;
+                }
+            }
+
+            if (_battlefield.HasAnyCapture(_playerController.CurrentPlayer) && hasCapture == false)
+            {
+                ClearHighlights();
+                _selectedCell = null;
+                return;
+            }
+
+            _selectedCell.SetSelected(true);
             _battleController.SetStatus(GameStatus.Select);
         }
+
 
         private void SelectTarget(Cell cell, Battlefield.MoveInfo move)
         {
@@ -114,19 +135,33 @@ namespace Tactics.Controllers.Commands {
         {
             _availableMoves = _battlefield.GetAvailableMoves(_selectedCell.Unit);
 
+            bool captureRequired = _battlefield.HasAnyCapture(_playerController.CurrentPlayer);
+
             for (int i = 0; i < _availableMoves.Count; i++)
             {
-                _availableMoves[i].TargetCell.SetHighlighted(true);
+                bool isCapture = _availableMoves[i].CapturedCell != null;
+
+                if (captureRequired && isCapture == false)
+                {
+                    continue;
+                }
+
+                _availableMoves[i].TargetCell.SetForced(isCapture);
+                _availableMoves[i].TargetCell.SetHighlighted(isCapture == false);
+
+                _highlightedCells.Add(_availableMoves[i].TargetCell);
             }
         }
 
         private void ClearHighlights()
         {
-            for (int i = 0; i < _availableMoves.Count; i++)
+            for (int i = 0; i < _highlightedCells.Count; i++)
             {
-                _availableMoves[i].TargetCell.SetHighlighted(false);
+                _highlightedCells[i].SetHighlighted(false);
+                _highlightedCells[i].SetForced(false);
             }
 
+            _highlightedCells.Clear();
             _availableMoves.Clear();
         }
 
@@ -149,6 +184,14 @@ namespace Tactics.Controllers.Commands {
             startCell.ClearUnit();
             move.TargetCell.SetUnit(unit);
             unit.SetCell(move.TargetCell);
+
+            bool isLastRowForWhite = unit.Player == Player.White && move.TargetCell.Y == 7;
+            bool isLastRowForBlack = unit.Player == Player.Black && move.TargetCell.Y == 0;
+
+            if ((isLastRowForWhite || isLastRowForBlack) && unit.Type == UnitType.Checker)
+            {
+                unit.Promote();
+            }
 
             _selectedCell.SetSelected(false);
             _pendingTargetCell.SetSelected(false);

@@ -14,8 +14,8 @@ namespace Tactics.Units {
         }
 
         private static readonly int[,] _forwardOffsets = { { -1, 1 }, { 1, 1 } };
-
         private static readonly int[,] _backwardOffsets = { { -1, -1 }, { 1, -1 } };
+        private static readonly int[,] _allDiagonalOffsets = { { -1, 1 }, { 1, 1 }, { -1, -1 }, { 1, -1 } };
 
         [Header("Префабы")]
         [SerializeField] private GameObject _cellPrefab;
@@ -55,10 +55,44 @@ namespace Tactics.Units {
                 return availableMoves;
             }
 
-            CollectMoves(unit, _forwardOffsets, isForward: true, availableMoves);
-            CollectMoves(unit, _backwardOffsets, isForward: false, availableMoves);
+            if (unit.Type == UnitType.King)
+            {
+                CollectKingMoves(unit, availableMoves);
+            }
+            else
+            {
+                CollectMoves(unit, _forwardOffsets, isForward: true, availableMoves);
+                CollectMoves(unit, _backwardOffsets, isForward: false, availableMoves);
+            }
 
             return availableMoves;
+        }
+        public bool HasAnyCapture(Player player)
+        {
+            for (int y = 0; y < Grid.GetLength(1); y++)
+            {
+                for (int x = 0; x < Grid.GetLength(0); x++)
+                {
+                    Cell cell = Grid[x, y];
+
+                    if (cell == null || cell.Unit == null || cell.Unit.Player != player)
+                    {
+                        continue;
+                    }
+
+                    List<MoveInfo> moves = GetAvailableMoves(cell.Unit);
+
+                    for (int i = 0; i < moves.Count; i++)
+                    {
+                        if (moves[i].CapturedCell != null)
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            return false;
         }
 
         private void CollectMoves(Unit unit, int[,] offsets, bool isForward, List<MoveInfo> result)
@@ -98,6 +132,85 @@ namespace Tactics.Units {
                 if (behindCell != null && behindCell.Unit == null)
                 {
                     result.Add(new MoveInfo { TargetCell = behindCell, CapturedCell = targetCell });
+                }
+            }
+        }
+
+        private void CollectKingMoves(Unit unit, List<MoveInfo> result)
+        {
+            for (int i = 0; i < _allDiagonalOffsets.GetLength(0); i++)
+            {
+                int dirX = _allDiagonalOffsets[i, 0];
+                int dirY = _allDiagonalOffsets[i, 1];
+                int stepX = unit.Cell.X + dirX;
+                int stepY = unit.Cell.Y + dirY;
+
+                while (true)
+                {
+                    Cell currentCell = GetCell(stepX, stepY);
+
+                    if (currentCell == null || currentCell.Unit != null)
+                    {
+                        break;
+                    }
+
+                    result.Add(new MoveInfo { TargetCell = currentCell });
+
+                    stepX += dirX;
+                    stepY += dirY;
+                }
+
+                stepX = unit.Cell.X + dirX;
+                stepY = unit.Cell.Y + dirY;
+
+                Cell enemyCell = null;
+
+                while (true)
+                {
+                    Cell currentCell = GetCell(stepX, stepY);
+
+                    if (currentCell == null)
+                    {
+                        break;
+                    }
+
+                    if (currentCell.Unit == null)
+                    {
+                        stepX += dirX;
+                        stepY += dirY;
+                        continue;
+                    }
+
+                    if (currentCell.Unit.Player == unit.Player)
+                    {
+                        break;
+                    }
+
+                    enemyCell = currentCell;
+                    break;
+                }
+
+                if (enemyCell == null)
+                {
+                    continue;
+                }
+
+                stepX += dirX;
+                stepY += dirY;
+
+                while (true)
+                {
+                    Cell landingCell = GetCell(stepX, stepY);
+
+                    if (landingCell == null || landingCell.Unit != null)
+                    {
+                        break;
+                    }
+
+                    result.Add(new MoveInfo { TargetCell = landingCell, CapturedCell = enemyCell });
+
+                    stepX += dirX;
+                    stepY += dirY;
                 }
             }
         }
@@ -172,6 +285,7 @@ namespace Tactics.Units {
             }
 
             unit.Player = player;
+            unit.Type = UnitType.Checker;
             unit.ForwardDirection = player == Player.White ? 1 : -1;
             unit.SetCell(Grid[x, y]);
             unit.SetColor();
