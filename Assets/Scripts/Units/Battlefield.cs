@@ -13,9 +13,14 @@ namespace Tactics.Units {
             public Cell CapturedCell;
         }
 
-        private static readonly int[,] _forwardOffsets = { { -1, 1 }, { 1, 1 } };
-        private static readonly int[,] _backwardOffsets = { { -1, -1 }, { 1, -1 } };
-        private static readonly int[,] _allDiagonalOffsets = { { -1, 1 }, { 1, 1 }, { -1, -1 }, { 1, -1 } };
+        private const int GridWidth = 8;
+        private const int GridHeight = 8;
+
+        private static readonly int[,] ForwardOffsets = { { -1, 1 }, { 1, 1 } };
+
+        private static readonly int[,] BackwardOffsets = { { -1, -1 }, { 1, -1 } };
+
+        private static readonly int[,] AllDiagonalOffsets = { { -1, 1 }, { 1, 1 }, { -1, -1 }, { 1, -1 } };
 
         [Header("Префабы")]
         [SerializeField] private GameObject _cellPrefab;
@@ -24,7 +29,7 @@ namespace Tactics.Units {
         [Header("Настройки поля")]
         [SerializeField] private float _cellSize = 1f;
 
-        public Cell[,] Grid { get; } = new Cell[8, 8];
+        public Cell[,] Grid { get; } = new Cell[GridWidth, GridHeight];
         public IGameplayCommand ClickCommand { get; set; }
 
         private void Start()
@@ -41,7 +46,7 @@ namespace Tactics.Units {
 
         public Cell GetCell(int x, int y)
         {
-            bool isInside = x >= 0 && x < Grid.GetLength(0) && y >= 0 && y < Grid.GetLength(1);
+            bool isInside = x >= 0 && x < GridWidth && y >= 0 && y < GridHeight;
 
             return isInside ? Grid[x, y] : null;
         }
@@ -61,17 +66,18 @@ namespace Tactics.Units {
             }
             else
             {
-                CollectMoves(unit, _forwardOffsets, isForward: true, availableMoves);
-                CollectMoves(unit, _backwardOffsets, isForward: false, availableMoves);
+                CollectMoves(unit, ForwardOffsets, isForward: true, availableMoves);
+                CollectMoves(unit, BackwardOffsets, isForward: false, availableMoves);
             }
 
             return availableMoves;
         }
+
         public bool HasAnyCapture(Player player)
         {
-            for (int y = 0; y < Grid.GetLength(1); y++)
+            for (int y = 0; y < GridHeight; y++)
             {
-                for (int x = 0; x < Grid.GetLength(0); x++)
+                for (int x = 0; x < GridWidth; x++)
                 {
                     Cell cell = Grid[x, y];
 
@@ -80,19 +86,99 @@ namespace Tactics.Units {
                         continue;
                     }
 
-                    List<MoveInfo> moves = GetAvailableMoves(cell.Unit);
-
-                    for (int i = 0; i < moves.Count; i++)
+                    if (UnitHasCapture(cell.Unit))
                     {
-                        if (moves[i].CapturedCell != null)
-                        {
-                            return true;
-                        }
+                        return true;
                     }
                 }
             }
 
             return false;
+        }
+
+        public bool UnitHasCapture(Unit unit)
+        {
+            if (unit == null || unit.Cell == null)
+            {
+                return false;
+            }
+
+            if (unit.Type == UnitType.King)
+            {
+                for (int i = 0; i < AllDiagonalOffsets.GetLength(0); i++)
+                {
+                    if (HasKingCaptureOnDiagonal(unit, AllDiagonalOffsets[i, 0], AllDiagonalOffsets[i, 1]))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            for (int i = 0; i < ForwardOffsets.GetLength(0); i++)
+            {
+                if (HasCheckerCapture(unit, ForwardOffsets[i, 0], ForwardOffsets[i, 1] * unit.ForwardDirection))
+                {
+                    return true;
+                }
+            }
+
+            for (int i = 0; i < BackwardOffsets.GetLength(0); i++)
+            {
+                if (HasCheckerCapture(unit, BackwardOffsets[i, 0], BackwardOffsets[i, 1] * unit.ForwardDirection))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool HasCheckerCapture(Unit unit, int dirX, int dirY)
+        {
+            Cell enemyCell = GetCell(unit.Cell.X + dirX, unit.Cell.Y + dirY);
+
+            if (enemyCell == null || enemyCell.Unit == null || enemyCell.Unit.Player == unit.Player)
+            {
+                return false;
+            }
+
+            Cell landingCell = GetCell(enemyCell.X + dirX, enemyCell.Y + dirY);
+
+            return landingCell != null && landingCell.Unit == null;
+        }
+
+        private bool HasKingCaptureOnDiagonal(Unit unit, int dirX, int dirY)
+        {
+            int stepX = unit.Cell.X + dirX;
+            int stepY = unit.Cell.Y + dirY;
+
+            while (true)
+            {
+                Cell currentCell = GetCell(stepX, stepY);
+
+                if (currentCell == null)
+                {
+                    return false;
+                }
+
+                if (currentCell.Unit == null)
+                {
+                    stepX += dirX;
+                    stepY += dirY;
+                    continue;
+                }
+
+                if (currentCell.Unit.Player == unit.Player)
+                {
+                    return false;
+                }
+
+                Cell landingCell = GetCell(stepX + dirX, stepY + dirY);
+
+                return landingCell != null && landingCell.Unit == null;
+            }
         }
 
         private void CollectMoves(Unit unit, int[,] offsets, bool isForward, List<MoveInfo> result)
@@ -138,10 +224,10 @@ namespace Tactics.Units {
 
         private void CollectKingMoves(Unit unit, List<MoveInfo> result)
         {
-            for (int i = 0; i < _allDiagonalOffsets.GetLength(0); i++)
+            for (int i = 0; i < AllDiagonalOffsets.GetLength(0); i++)
             {
-                int dirX = _allDiagonalOffsets[i, 0];
-                int dirY = _allDiagonalOffsets[i, 1];
+                int dirX = AllDiagonalOffsets[i, 0];
+                int dirY = AllDiagonalOffsets[i, 1];
                 int stepX = unit.Cell.X + dirX;
                 int stepY = unit.Cell.Y + dirY;
 
@@ -198,28 +284,20 @@ namespace Tactics.Units {
                 stepX += dirX;
                 stepY += dirY;
 
-                while (true)
+                Cell landingCell = GetCell(stepX, stepY);
+
+                if (landingCell != null && landingCell.Unit == null)
                 {
-                    Cell landingCell = GetCell(stepX, stepY);
-
-                    if (landingCell == null || landingCell.Unit != null)
-                    {
-                        break;
-                    }
-
                     result.Add(new MoveInfo { TargetCell = landingCell, CapturedCell = enemyCell });
-
-                    stepX += dirX;
-                    stepY += dirY;
                 }
             }
         }
 
         private void CreateBoard()
         {
-            for (int y = 0; y < 8; y++)
+            for (int y = 0; y < GridHeight; y++)
             {
-                for (int x = 0; x < 8; x++)
+                for (int x = 0; x < GridWidth; x++)
                 {
                     Cell cell = Instantiate(_cellPrefab, transform).GetComponent<Cell>();
 
@@ -244,7 +322,7 @@ namespace Tactics.Units {
         {
             for (int y = 0; y < 3; y++)
             {
-                for (int x = 0; x < 8; x++)
+                for (int x = 0; x < GridWidth; x++)
                 {
                     if (Grid[x, y] != null && Grid[x, y].IsBlack)
                     {
@@ -253,9 +331,9 @@ namespace Tactics.Units {
                 }
             }
 
-            for (int y = 5; y < 8; y++)
+            for (int y = GridHeight - 3; y < GridHeight; y++)
             {
-                for (int x = 0; x < 8; x++)
+                for (int x = 0; x < GridWidth; x++)
                 {
                     if (Grid[x, y] != null && Grid[x, y].IsBlack)
                     {

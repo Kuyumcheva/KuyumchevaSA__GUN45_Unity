@@ -10,19 +10,18 @@ namespace Tactics.Units
     public class Unit : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
     {
         public Player Player { get; set; }
-
         public Cell Cell { get; set; }
-
         public UnitType Type { get; set; }
-
         public int ForwardDirection { get; set; }
 
         private MeshRenderer _meshRenderer;
+        private Material _unitMaterial;
         private Cell _highlightedCell;
 
         private void Awake()
         {
             _meshRenderer = GetComponent<MeshRenderer>();
+            _unitMaterial = _meshRenderer.material;
         }
 
         public void SetCell(Cell newCell)
@@ -32,19 +31,18 @@ namespace Tactics.Units
 
         public void SetColor()
         {
-            if (_meshRenderer == null)
+            if (_unitMaterial == null)
             {
                 return;
             }
 
-            _meshRenderer.material.color = Player == Player.White ? Color.white : Color.black;
+            _unitMaterial.color = Player == Player.White ? Color.white : Color.black;
         }
 
         public void Promote()
         {
             Type = UnitType.King;
-
-            _meshRenderer.material.color = Player == Player.White
+            _unitMaterial.color = Player == Player.White
                 ? Color.red
                 : new Color(0.35f, 0.6f, 0.9f);
         }

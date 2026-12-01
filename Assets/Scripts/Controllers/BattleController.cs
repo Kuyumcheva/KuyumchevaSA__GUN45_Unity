@@ -36,11 +36,29 @@ namespace Tactics.Controllers {
 
         private void Awake()
         {
+            if (_gameplayInputActions == null)
+            {
+                Debug.LogError("Не назначен InputActionAsset");
+                return;
+            }
+
             _gameplayMap = _gameplayInputActions.FindActionMap("Gameplay");
+
+            if (_gameplayMap == null)
+            {
+                Debug.LogError("В InputActionAsset отсутствует карта Gameplay");
+                return;
+            }
 
             _cancelAction = _gameplayMap.FindAction("Cancel");
             _confirmAction = _gameplayMap.FindAction("Confirm");
             _restartAction = _gameplayMap.FindAction("Restart");
+
+            if (_cancelAction == null || _confirmAction == null || _restartAction == null)
+            {
+                Debug.LogError("В карте Gameplay отсутствуют экшены Cancel, Confirm или Restart");
+                return;
+            }
 
             _battlefield.ClickCommand = _unitSelectionCommand;
         }
@@ -59,6 +77,11 @@ namespace Tactics.Controllers {
 
         private void OnEnable()
         {
+            if (_gameplayMap == null || _cancelAction == null || _confirmAction == null)
+            {
+                return;
+            }
+
             _cancelAction.performed += HandleCancel;
             _confirmAction.performed += HandleConfirm;
 
@@ -67,6 +90,11 @@ namespace Tactics.Controllers {
 
         private void OnDisable()
         {
+            if (_gameplayMap == null || _cancelAction == null || _confirmAction == null)
+            {
+                return;
+            }
+
             _cancelAction.performed -= HandleCancel;
             _confirmAction.performed -= HandleConfirm;
 
@@ -75,7 +103,11 @@ namespace Tactics.Controllers {
 
         private void Update()
         {
-            HandleRestartHold();
+            if (_restartAction != null)
+            {
+                HandleRestartHold();
+            }
+
             UpdateTurnPanel(force: false);
         }
 

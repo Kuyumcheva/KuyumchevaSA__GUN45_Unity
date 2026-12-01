@@ -19,10 +19,24 @@ namespace Tactics.Controllers.Commands {
         private List<Battlefield.MoveInfo> _availableMoves = new List<Battlefield.MoveInfo>();
         private List<Cell> _highlightedCells = new List<Cell>();
 
+        private bool _isMoving;
+
+        private bool _captureChainActive;
+
         public void Interact(Cell cell)
         {
-            if (_playerController.IsInputBlocked)
+            if (_playerController.IsInputBlocked || _isMoving)
             {
+                return;
+            }
+
+            if (_captureChainActive)
+            {
+                if (_selectedCell != null && TryGetMove(cell, out Battlefield.MoveInfo chainMove))
+                {
+                    SelectTarget(cell, chainMove);
+                }
+
                 return;
             }
 
@@ -44,16 +58,34 @@ namespace Tactics.Controllers.Commands {
 
         public void Confirm()
         {
+            if (_isMoving || _playerController.IsInputBlocked)
+            {
+                return;
+            }
+
             if (_selectedCell == null || _pendingTargetCell == null)
             {
                 return;
             }
+
+            _isMoving = true;
 
             StartCoroutine(MoveRoutine(_selectedCell.Unit, _pendingMove));
         }
 
         public void Cancel()
         {
+            if (_isMoving)
+            {
+                return;
+            }
+
+            if (_battlefield.HasAnyCapture(_playerController.CurrentPlayer))
+            {
+                Debug.Log("Отмена недоступна: активна обязательная атака");
+                return;
+            }
+
             ClearHighlights();
 
             if (_selectedCell != null)
@@ -63,7 +95,7 @@ namespace Tactics.Controllers.Commands {
 
             if (_pendingTargetCell != null)
             {
-                _pendingTargetCell.SetSelected(false);
+                _pendingTargetCell.SetTarget(false);
             }
 
             _selectedCell = null;
@@ -81,20 +113,8 @@ namespace Tactics.Controllers.Commands {
 
             HighlightMoves();
 
-            bool hasCapture = false;
-
-            for (int i = 0; i < _availableMoves.Count; i++)
+            if (_availableMoves.Count == 0)
             {
-                if (_availableMoves[i].CapturedCell != null)
-                {
-                    hasCapture = true;
-                    break;
-                }
-            }
-
-            if (_battlefield.HasAnyCapture(_playerController.CurrentPlayer) && hasCapture == false)
-            {
-                ClearHighlights();
                 _selectedCell = null;
                 return;
             }
@@ -103,17 +123,16 @@ namespace Tactics.Controllers.Commands {
             _battleController.SetStatus(GameStatus.Select);
         }
 
-
         private void SelectTarget(Cell cell, Battlefield.MoveInfo move)
         {
             if (_pendingTargetCell != null)
             {
-                _pendingTargetCell.SetSelected(false);
+                _pendingTargetCell.SetTarget(false);
             }
 
             _pendingTargetCell = cell;
             _pendingMove = move;
-            _pendingTargetCell.SetSelected(true);
+            _pendingTargetCell.SetTarget(true);
         }
 
         private bool TryGetMove(Cell cell, out Battlefield.MoveInfo move)
@@ -135,16 +154,14 @@ namespace Tactics.Controllers.Commands {
         {
             _availableMoves = _battlefield.GetAvailableMoves(_selectedCell.Unit);
 
-            bool captureRequired = _battlefield.HasAnyCapture(_playerController.CurrentPlayer);
+            if (_battlefield.HasAnyCapture(_playerController.CurrentPlayer))
+            {
+                _availableMoves.RemoveAll(move => move.CapturedCell == null);
+            }
 
             for (int i = 0; i < _availableMoves.Count; i++)
             {
                 bool isCapture = _availableMoves[i].CapturedCell != null;
-
-                if (captureRequired && isCapture == false)
-                {
-                    continue;
-                }
 
                 _availableMoves[i].TargetCell.SetForced(isCapture);
                 _availableMoves[i].TargetCell.SetHighlighted(isCapture == false);
@@ -185,22 +202,65 @@ namespace Tactics.Controllers.Commands {
             move.TargetCell.SetUnit(unit);
             unit.SetCell(move.TargetCell);
 
-            bool isLastRowForWhite = unit.Player == Player.White && move.TargetCell.Y == 7;
-            bool isLastRowForBlack = unit.Player == Player.Black && move.TargetCell.Y == 0;
-
-            if ((isLastRowForWhite || isLastRowForBlack) && unit.Type == UnitType.Checker)
+            if (unit.Type != UnitType.King)
             {
-                unit.Promote();
+                bool reachesLastRow =
+                    (unit.Player == Player.White && move.TargetCell.Y == _battlefield.Grid.GetLength(1) - 1) ||
+                    (unit.Player == Player.Black && move.TargetCell.Y == 0);
+
+                if (reachesLastRow)
+                {
+                    unit.Promote();
+                }
             }
 
-            _selectedCell.SetSelected(false);
-            _pendingTargetCell.SetSelected(false);
+            // Завершаем визуальное состояние только что сделанного хода
+            if (_selectedCell != null)
+            {
+                _selectedCell.SetSelected(false);
+            }
+
+            if (_pendingTargetCell != null)
+            {
+                _pendingTargetCell.SetTarget(false);
+            }
+
             _selectedCell = null;
             _pendingTargetCell = null;
             _pendingMove = default;
 
+            bool captureAvailable = false;
+            List<Battlefield.MoveInfo> nextMoves = _battlefield.GetAvailableMoves(unit);
+
+            for (int i = 0; i < nextMoves.Count; i++)
+            {
+                if (nextMoves[i].CapturedCell != null)
+                {
+                    captureAvailable = true;
+                    break;
+                }
+            }
+
+            if (captureAvailable)
+            {
+                _captureChainActive = true;
+
+                _selectedCell = unit.Cell;
+                HighlightMoves();
+
+                _selectedCell.SetSelected(true);
+                _battleController.SetStatus(GameStatus.Select);
+
+                _isMoving = false;
+                yield break;
+            }
+
+            _captureChainActive = false;
+
             _playerController.SwitchTurn();
             _battleController.SetStatus(GameStatus.None);
+
+            _isMoving = false;
         }
     }
 }
