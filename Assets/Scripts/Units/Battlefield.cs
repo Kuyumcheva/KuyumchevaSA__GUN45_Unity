@@ -7,12 +7,15 @@ using UnityEngine;
 namespace Tactics.Units {
     public class Battlefield : MonoBehaviour
     {
-        // Смещения по диагоналям. Y-смещение на направление фишки - «вперёд» для белых и «вниз» для чёрных
-        private static readonly int[,] _diagonalOffsets =
+        public struct MoveInfo
         {
-            { -1, 1 },
-            { 1, 1 }
-        };
+            public Cell TargetCell;
+            public Cell CapturedCell;
+        }
+
+        private static readonly int[,] _forwardOffsets = { { -1, 1 }, { 1, 1 } };
+
+        private static readonly int[,] _backwardOffsets = { { -1, -1 }, { 1, -1 } };
 
         [Header("Префабы")]
         [SerializeField] private GameObject _cellPrefab;
@@ -43,29 +46,57 @@ namespace Tactics.Units {
             return isInside ? Grid[x, y] : null;
         }
 
-        public List<Cell> GetAvailableMoveCells(Unit unit)
+        public List<MoveInfo> GetAvailableMoves(Unit unit)
         {
-            List<Cell> availableCells = new List<Cell>();
+            List<MoveInfo> availableMoves = new List<MoveInfo>();
 
             if (unit == null || unit.Cell == null)
             {
-                return availableCells;
+                return availableMoves;
             }
 
-            for (int i = 0; i < _diagonalOffsets.GetLength(0); i++)
+            CollectMoves(unit, _forwardOffsets, unit.ForwardDirection, availableMoves);
+            CollectMoves(unit, _backwardOffsets, 1, availableMoves);
+
+            return availableMoves;
+        }
+
+        private void CollectMoves(Unit unit, int[,] offsets, int yDirection, List<MoveInfo> result)
+        {
+            for (int i = 0; i < offsets.GetLength(0); i++)
             {
-                int targetX = unit.Cell.X + _diagonalOffsets[i, 0];
-                int targetY = unit.Cell.Y + _diagonalOffsets[i, 1] * unit.ForwardDirection;
+                int targetX = unit.Cell.X + offsets[i, 0];
+                int targetY = unit.Cell.Y + offsets[i, 1] * yDirection;
 
                 Cell targetCell = GetCell(targetX, targetY);
 
-                if (targetCell != null && targetCell.Unit == null)
+                if (targetCell == null)
                 {
-                    availableCells.Add(targetCell);
+                    continue;
+                }
+
+                if (targetCell.Unit == null)
+                {
+                    if (yDirection == unit.ForwardDirection)
+                    {
+                        result.Add(new MoveInfo { TargetCell = targetCell });
+                    }
+
+                    continue;
+                }
+
+                if (targetCell.Unit.Player == unit.Player)
+                {
+                    continue;
+                }
+
+                Cell behindCell = GetCell(targetX + offsets[i, 0], targetY + offsets[i, 1] * yDirection);
+
+                if (behindCell != null && behindCell.Unit == null)
+                {
+                    result.Add(new MoveInfo { TargetCell = behindCell, CapturedCell = targetCell });
                 }
             }
-
-            return availableCells;
         }
 
         private void CreateBoard()

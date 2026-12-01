@@ -15,7 +15,8 @@ namespace Tactics.Controllers.Commands {
 
         private Cell _selectedCell;
         private Cell _pendingTargetCell;
-        private List<Cell> _highlightedCells = new List<Cell>();
+        private Battlefield.MoveInfo _pendingMove;
+        private List<Battlefield.MoveInfo> _availableMoves = new List<Battlefield.MoveInfo>();
 
         public void Interact(Cell cell)
         {
@@ -24,9 +25,9 @@ namespace Tactics.Controllers.Commands {
                 return;
             }
 
-            if (_selectedCell != null && _highlightedCells.Contains(cell))
+            if (_selectedCell != null && TryGetMove(cell, out Battlefield.MoveInfo move))
             {
-                SelectTarget(cell);
+                SelectTarget(cell, move);
                 return;
             }
 
@@ -47,7 +48,7 @@ namespace Tactics.Controllers.Commands {
                 return;
             }
 
-            StartCoroutine(MoveRoutine(_selectedCell.Unit, _pendingTargetCell));
+            StartCoroutine(MoveRoutine(_selectedCell.Unit, _pendingMove));
         }
 
         public void Cancel()
@@ -66,6 +67,7 @@ namespace Tactics.Controllers.Commands {
 
             _selectedCell = null;
             _pendingTargetCell = null;
+            _pendingMove = default;
 
             _battleController.SetStatus(GameStatus.None);
         }
@@ -81,7 +83,7 @@ namespace Tactics.Controllers.Commands {
             _battleController.SetStatus(GameStatus.Select);
         }
 
-        private void SelectTarget(Cell cell)
+        private void SelectTarget(Cell cell, Battlefield.MoveInfo move)
         {
             if (_pendingTargetCell != null)
             {
@@ -89,46 +91,70 @@ namespace Tactics.Controllers.Commands {
             }
 
             _pendingTargetCell = cell;
+            _pendingMove = move;
             _pendingTargetCell.SetSelected(true);
+        }
+
+        private bool TryGetMove(Cell cell, out Battlefield.MoveInfo move)
+        {
+            for (int i = 0; i < _availableMoves.Count; i++)
+            {
+                if (_availableMoves[i].TargetCell == cell)
+                {
+                    move = _availableMoves[i];
+                    return true;
+                }
+            }
+
+            move = default;
+            return false;
         }
 
         private void HighlightMoves()
         {
-            _highlightedCells = _battlefield.GetAvailableMoveCells(_selectedCell.Unit);
+            _availableMoves = _battlefield.GetAvailableMoves(_selectedCell.Unit);
 
-            for (int i = 0; i < _highlightedCells.Count; i++)
+            for (int i = 0; i < _availableMoves.Count; i++)
             {
-                _highlightedCells[i].SetHighlighted(true);
+                _availableMoves[i].TargetCell.SetHighlighted(true);
             }
         }
 
         private void ClearHighlights()
         {
-            for (int i = 0; i < _highlightedCells.Count; i++)
+            for (int i = 0; i < _availableMoves.Count; i++)
             {
-                _highlightedCells[i].SetHighlighted(false);
+                _availableMoves[i].TargetCell.SetHighlighted(false);
             }
 
-            _highlightedCells.Clear();
+            _availableMoves.Clear();
         }
 
-        private IEnumerator MoveRoutine(Unit unit, Cell targetCell)
+        private IEnumerator MoveRoutine(Unit unit, Battlefield.MoveInfo move)
         {
             _battleController.SetStatus(GameStatus.Move);
             ClearHighlights();
 
             Cell startCell = unit.Cell;
 
-            yield return StartCoroutine(_playerController.AnimateMove(unit, targetCell));
+            if (move.CapturedCell != null)
+            {
+                Unit capturedUnit = move.CapturedCell.Unit;
+                move.CapturedCell.ClearUnit();
+                Destroy(capturedUnit.gameObject);
+            }
+
+            yield return StartCoroutine(_playerController.AnimateMove(unit, move.TargetCell));
 
             startCell.ClearUnit();
-            targetCell.SetUnit(unit);
-            unit.SetCell(targetCell);
+            move.TargetCell.SetUnit(unit);
+            unit.SetCell(move.TargetCell);
 
             _selectedCell.SetSelected(false);
             _pendingTargetCell.SetSelected(false);
             _selectedCell = null;
             _pendingTargetCell = null;
+            _pendingMove = default;
 
             _playerController.SwitchTurn();
             _battleController.SetStatus(GameStatus.None);
