@@ -574,6 +574,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _battleController: {fileID: 204433949}
   _playerController: {fileID: 1018762820}
+  _battlefield: {fileID: 728610556}
 --- !u!4 &1789503103
 Transform:
   m_ObjectHideFlags: 0
@@ -595,8 +596,8 @@ SceneRoots:
   m_Roots:
   - {fileID: 963194228}
   - {fileID: 705507995}
-  - {fileID: 728610557}
   - {fileID: 803539277}
+  - {fileID: 728610557}
   - {fileID: 204433950}
   - {fileID: 1018762821}
   - {fileID: 1789503103}

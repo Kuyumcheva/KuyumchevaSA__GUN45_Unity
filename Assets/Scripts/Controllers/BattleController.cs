@@ -30,11 +30,12 @@ namespace Tactics.Controllers {
             _cancelAction = _gameplayMap.FindAction("Cancel");
             _confirmAction = _gameplayMap.FindAction("Confirm");
             _restartAction = _gameplayMap.FindAction("Restart");
+
+            _battlefield.ClickCommand = _unitSelectionCommand;
         }
 
         private void Start()
         {
-            _battlefield.ClickCommand = _unitSelectionCommand;
             Status = GameStatus.None;
         }
 
@@ -64,11 +65,13 @@ namespace Tactics.Controllers {
         private void HandleCancel(InputAction.CallbackContext context)
         {
             Debug.Log("ESC: отмена действия");
+            _unitSelectionCommand.Cancel();
         }
 
         private void HandleConfirm(InputAction.CallbackContext context)
         {
             Debug.Log("Space: подтверждение действия");
+            _unitSelectionCommand.Confirm();
         }
 
         private void HandleRestart(InputAction.CallbackContext context)

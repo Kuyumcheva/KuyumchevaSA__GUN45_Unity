@@ -7,6 +7,13 @@ using UnityEngine;
 namespace Tactics.Units {
     public class Battlefield : MonoBehaviour
     {
+        // Смещения по диагоналям. Y-смещение на направление фишки - «вперёд» для белых и «вниз» для чёрных
+        private static readonly int[,] _diagonalOffsets =
+        {
+            { -1, 1 },
+            { 1, 1 }
+        };
+
         [Header("Префабы")]
         [SerializeField] private GameObject _cellPrefab;
         [SerializeField] private GameObject _unitPrefab;
@@ -21,11 +28,44 @@ namespace Tactics.Units {
         {
             if (_cellPrefab == null || _unitPrefab == null)
             {
+                Debug.LogError("Не назначены префабы клетки или фишки");
                 return;
             }
 
             CreateBoard();
             SetupCheckers();
+        }
+
+        public Cell GetCell(int x, int y)
+        {
+            bool isInside = x >= 0 && x < Grid.GetLength(0) && y >= 0 && y < Grid.GetLength(1);
+
+            return isInside ? Grid[x, y] : null;
+        }
+
+        public List<Cell> GetAvailableMoveCells(Unit unit)
+        {
+            List<Cell> availableCells = new List<Cell>();
+
+            if (unit == null || unit.Cell == null)
+            {
+                return availableCells;
+            }
+
+            for (int i = 0; i < _diagonalOffsets.GetLength(0); i++)
+            {
+                int targetX = unit.Cell.X + _diagonalOffsets[i, 0];
+                int targetY = unit.Cell.Y + _diagonalOffsets[i, 1] * unit.ForwardDirection;
+
+                Cell targetCell = GetCell(targetX, targetY);
+
+                if (targetCell != null && targetCell.Unit == null)
+                {
+                    availableCells.Add(targetCell);
+                }
+            }
+
+            return availableCells;
         }
 
         private void CreateBoard()
@@ -98,6 +138,7 @@ namespace Tactics.Units {
             }
 
             unit.Player = player;
+            unit.ForwardDirection = player == Player.White ? 1 : -1;
             unit.SetCell(Grid[x, y]);
             unit.SetColor();
             Grid[x, y].SetUnit(unit);

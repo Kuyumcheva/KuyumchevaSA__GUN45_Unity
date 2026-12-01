@@ -19,10 +19,12 @@ namespace Tactics.Units
         [SerializeField] private Color _whiteCellColor = new Color(0.95f, 0.95f, 0.95f);
         [SerializeField] private Color _hoverColor = new Color(0.35f, 0.6f, 0.9f);
         [SerializeField] private Color _selectedColor = new Color(0.2f, 0.45f, 0.8f);
+        [SerializeField] private Color _highlightedColor = new Color(0.3f, 0.85f, 0.4f);
         [SerializeField] private Color _forcedColor = new Color(0.9f, 0.8f, 0.1f);
 
         private MeshRenderer _meshRenderer;
         private bool _isSelected;
+        private bool _isHighlighted;
         private bool _isForced;
 
         private void Awake()
@@ -53,6 +55,12 @@ namespace Tactics.Units
             RefreshColor();
         }
 
+        public void SetHighlighted(bool highlighted)
+        {
+            _isHighlighted = highlighted;
+            RefreshColor();
+        }
+
         public void SetForced(bool forced)
         {
             _isForced = forced;
@@ -69,6 +77,10 @@ namespace Tactics.Units
             if (_isForced)
             {
                 _meshRenderer.material.color = _forcedColor;
+            }
+            else if (_isHighlighted)
+            {
+                _meshRenderer.material.color = _highlightedColor;
             }
             else if (_isSelected)
             {
