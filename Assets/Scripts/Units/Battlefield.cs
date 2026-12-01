@@ -36,7 +36,7 @@ namespace Tactics.Units {
                     cell.X = x;
                     cell.Y = y;
                     cell.IsBlack = (x + y) % 2 == 1;
-                    cell.SetColor();
+                    cell.RefreshColor();
                     cell.transform.position = new Vector3(x * _cellSize, 0, y * _cellSize);
 
                     Grid[x, y] = cell;

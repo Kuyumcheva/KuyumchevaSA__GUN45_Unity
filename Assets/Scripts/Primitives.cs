@@ -5,4 +5,11 @@ namespace Primitives
         White,
         Black
     }
+
+    public enum GameStatus
+    {
+        None,    
+        Select,  
+        Move     
+    }
 }
