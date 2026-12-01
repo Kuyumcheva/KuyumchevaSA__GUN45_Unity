@@ -1,6 +1,7 @@
 using Primitives;
 using System.Collections;
 using System.Collections.Generic;
+using Tactics.Controllers.Commands;
 using Tactics.Units;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -13,6 +14,7 @@ namespace Tactics.Controllers {
         [SerializeField] private InputActionAsset _gameplayInputActions;
         [SerializeField] private PlayerController _playerController;
         [SerializeField] private Battlefield _battlefield;
+        [SerializeField] private UnitSelectionCommand _unitSelectionCommand;
 
         public GameStatus Status { get; private set; }
 
@@ -28,6 +30,12 @@ namespace Tactics.Controllers {
             _cancelAction = _gameplayMap.FindAction("Cancel");
             _confirmAction = _gameplayMap.FindAction("Confirm");
             _restartAction = _gameplayMap.FindAction("Restart");
+        }
+
+        private void Start()
+        {
+            _battlefield.ClickCommand = _unitSelectionCommand;
+            Status = GameStatus.None;
         }
 
         private void OnEnable()
@@ -46,6 +54,11 @@ namespace Tactics.Controllers {
             _restartAction.performed -= HandleRestart;
 
             _gameplayMap.Disable();
+        }
+
+        public void SetStatus(GameStatus newStatus)
+        {
+            Status = newStatus;
         }
 
         private void HandleCancel(InputAction.CallbackContext context)

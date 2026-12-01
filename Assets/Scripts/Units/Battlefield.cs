@@ -1,6 +1,7 @@
 using Primitives;
 using System.Collections;
 using System.Collections.Generic;
+using Tactics.Controllers.Commands;
 using UnityEngine;
 
 namespace Tactics.Units {
@@ -8,12 +9,13 @@ namespace Tactics.Units {
     {
         [Header("Префабы")]
         [SerializeField] private GameObject _cellPrefab;
-        [SerializeField] private GameObject _unitPrefab;  
+        [SerializeField] private GameObject _unitPrefab;
 
         [Header("Настройки поля")]
         [SerializeField] private float _cellSize = 1f;
 
         public Cell[,] Grid { get; } = new Cell[8, 8];
+        public IGameplayCommand ClickCommand { get; set; }
 
         private void Start()
         {
@@ -22,6 +24,12 @@ namespace Tactics.Units {
                 return;
             }
 
+            CreateBoard();
+            SetupCheckers();
+        }
+
+        private void CreateBoard()
+        {
             for (int y = 0; y < 8; y++)
             {
                 for (int x = 0; x < 8; x++)
@@ -36,19 +44,17 @@ namespace Tactics.Units {
                     cell.X = x;
                     cell.Y = y;
                     cell.IsBlack = (x + y) % 2 == 1;
-                    cell.RefreshColor();
                     cell.transform.position = new Vector3(x * _cellSize, 0, y * _cellSize);
+                    cell.ClickCommand = ClickCommand;
+                    cell.RefreshColor();
 
                     Grid[x, y] = cell;
                 }
             }
-
-            SetupCheckers();
         }
 
         private void SetupCheckers()
         {
-            // White: ряды 0, 1, 2
             for (int y = 0; y < 3; y++)
             {
                 for (int x = 0; x < 8; x++)
@@ -60,7 +66,6 @@ namespace Tactics.Units {
                 }
             }
 
-            // Black: ряды 5, 6, 7
             for (int y = 5; y < 8; y++)
             {
                 for (int x = 0; x < 8; x++)
@@ -81,7 +86,7 @@ namespace Tactics.Units {
             }
 
             GameObject unitObject = Instantiate(_unitPrefab, Grid[x, y].transform);
-            unitObject.transform.localPosition = new Vector3(0, 0.6f, 0); 
+            unitObject.transform.localPosition = Vector3.up * 0.5f;
             unitObject.transform.localRotation = Quaternion.identity;
 
             Unit unit = unitObject.GetComponent<Unit>();

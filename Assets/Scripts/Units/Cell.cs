@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using Tactics.Controllers.Commands;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -11,17 +12,14 @@ namespace Tactics.Units
         public int Y { get; set; }
         public bool IsBlack { get; set; }
         public Unit Unit { get; set; }
+        public IGameplayCommand ClickCommand { get; set; }
 
-        [Header("Базовые цвета клеток")]
+        [Header("Цвета клетки")]
         [SerializeField] private Color _blackCellColor = Color.black;
-        [SerializeField] private Color _whiteCellColor = new Color(0.85f, 0.85f, 0.85f);
-
-        [Header("Цвета состояний")]
-        [SerializeField] private Color _hoverColor;
-        [SerializeField] private Color _selectedColor;
-        [SerializeField] private Color _targetColor;
-        [SerializeField] private Color _moveColor;
-        [SerializeField] private Color _forcedColor;
+        [SerializeField] private Color _whiteCellColor = new Color(0.95f, 0.95f, 0.95f);
+        [SerializeField] private Color _hoverColor = new Color(0.35f, 0.6f, 0.9f);
+        [SerializeField] private Color _selectedColor = new Color(0.2f, 0.45f, 0.8f);
+        [SerializeField] private Color _forcedColor = new Color(0.9f, 0.8f, 0.1f);
 
         private MeshRenderer _meshRenderer;
         private bool _isSelected;
@@ -99,7 +97,10 @@ namespace Tactics.Units
 
         public void OnPointerClick(PointerEventData eventData)
         {
-
+            if (ClickCommand != null)
+            {
+                ClickCommand.Interact(this);
+            }
         }
     }
 }
