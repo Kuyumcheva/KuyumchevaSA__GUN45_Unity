@@ -1,14 +1,17 @@
+using Primitives;
+using System;
 using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
-using Primitives;
 using Tactics.Units;
+using UnityEngine;
 
 namespace Tactics.Controllers {
     public class PlayerController : MonoBehaviour
     {
         [Header("Настройки хода")]
         [SerializeField] private float _moveDuration = 0.3f;
+
+        public event Action<Player> TurnChanged;
 
         public Player CurrentPlayer { get; private set; }
 
@@ -34,6 +37,8 @@ namespace Tactics.Controllers {
             CurrentPlayer = CurrentPlayer == Player.White
                 ? Player.Black
                 : Player.White;
+
+            TurnChanged?.Invoke(CurrentPlayer);
         }
 
         public IEnumerator AnimateMove(Unit unit, Cell targetCell)

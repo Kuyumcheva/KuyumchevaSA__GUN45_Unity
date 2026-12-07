@@ -32,7 +32,6 @@ namespace Tactics.Controllers {
         private InputAction _restartAction;
 
         private float _holdTimer;
-        private Player _lastShownPlayer;
 
         private void Awake()
         {
@@ -72,7 +71,7 @@ namespace Tactics.Controllers {
                 _restartBarRoot.SetActive(false);
             }
 
-            UpdateTurnPanel(force: true);
+            UpdateTurnPanel();
         }
 
         private void OnEnable()
@@ -84,6 +83,11 @@ namespace Tactics.Controllers {
 
             _cancelAction.performed += HandleCancel;
             _confirmAction.performed += HandleConfirm;
+
+            if (_playerController != null)
+            {
+                _playerController.TurnChanged += HandleTurnChanged;
+            }
 
             _gameplayMap.Enable();
         }
@@ -98,6 +102,11 @@ namespace Tactics.Controllers {
             _cancelAction.performed -= HandleCancel;
             _confirmAction.performed -= HandleConfirm;
 
+            if (_playerController != null)
+            {
+                _playerController.TurnChanged -= HandleTurnChanged;
+            }
+
             _gameplayMap.Disable();
         }
 
@@ -107,13 +116,28 @@ namespace Tactics.Controllers {
             {
                 HandleRestartHold();
             }
-
-            UpdateTurnPanel(force: false);
         }
 
         public void SetStatus(GameStatus newStatus)
         {
             Status = newStatus;
+        }
+
+        private void HandleTurnChanged(Player newPlayer)
+        {
+            UpdateTurnPanel();
+        }
+
+        private void UpdateTurnPanel()
+        {
+            if (_turnText == null || _playerController == null)
+            {
+                return;
+            }
+
+            _turnText.text = _playerController.CurrentPlayer == Player.White
+                ? "’од: белые"
+                : "’од: чЄрные";
         }
 
         private void HandleRestartHold()
@@ -147,25 +171,6 @@ namespace Tactics.Controllers {
                     _restartBarRoot.SetActive(false);
                 }
             }
-        }
-
-        private void UpdateTurnPanel(bool force)
-        {
-            if (_turnText == null || _playerController == null)
-            {
-                return;
-            }
-
-            if (force == false && _playerController.CurrentPlayer == _lastShownPlayer)
-            {
-                return;
-            }
-
-            _lastShownPlayer = _playerController.CurrentPlayer;
-
-            _turnText.text = _playerController.CurrentPlayer == Player.White
-                ? "’од: белые"
-                : "’од: чЄрные";
         }
 
         private void HandleCancel(InputAction.CallbackContext context)
