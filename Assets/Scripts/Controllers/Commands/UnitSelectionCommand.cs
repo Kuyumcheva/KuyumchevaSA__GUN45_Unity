@@ -90,7 +90,6 @@ namespace Tactics.Controllers.Commands {
 
             _battleController.SetStatus(GameStatus.None);
         }
-
         private void ResetSelection()
         {
             ClearHighlights();
@@ -233,33 +232,18 @@ namespace Tactics.Controllers.Commands {
             _pendingTargetCell = null;
             _pendingMove = default;
 
-            if (move.CapturedCell != null)
+            if (move.CapturedCell != null && _battlefield.UnitHasCapture(unit))
             {
-                bool captureAvailable = false;
-                List<Battlefield.MoveInfo> nextMoves = _battlefield.GetAvailableMoves(unit);
+                _captureChainActive = true;
 
-                for (int i = 0; i < nextMoves.Count; i++)
-                {
-                    if (nextMoves[i].CapturedCell != null)
-                    {
-                        captureAvailable = true;
-                        break;
-                    }
-                }
+                _selectedCell = unit.Cell;
+                HighlightMoves();
 
-                if (captureAvailable)
-                {
-                    _captureChainActive = true;
+                _selectedCell.SetSelected(true);
+                _battleController.SetStatus(GameStatus.Select);
 
-                    _selectedCell = unit.Cell;
-                    HighlightMoves();
-
-                    _selectedCell.SetSelected(true);
-                    _battleController.SetStatus(GameStatus.Select);
-
-                    _isMoving = false;
-                    yield break;
-                }
+                _isMoving = false;
+                yield break;
             }
 
             _captureChainActive = false;
