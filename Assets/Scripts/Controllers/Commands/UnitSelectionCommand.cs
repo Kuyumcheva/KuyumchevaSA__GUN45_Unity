@@ -201,11 +201,11 @@ namespace Tactics.Controllers.Commands {
                 Destroy(capturedUnit.gameObject);
             }
 
-            yield return StartCoroutine(_playerController.AnimateMove(unit, move.TargetCell));
-
             startCell.ClearUnit();
             move.TargetCell.SetUnit(unit);
             unit.SetCell(move.TargetCell);
+
+            yield return StartCoroutine(_playerController.AnimateMove(unit, move.TargetCell));
 
             if (unit.Type != UnitType.King)
             {
