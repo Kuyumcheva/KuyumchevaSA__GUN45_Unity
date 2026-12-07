@@ -118,7 +118,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d0fc30ce65694f4fb8715d92054fb94, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _blackCellColor: {r: 0, g: 0, b: 0, a: 1}
+  _blackCellColor: {r: 0.25, g: 0.25, b: 0.25, a: 1}
   _whiteCellColor: {r: 0.85, g: 0.85, b: 0.85, a: 1}
   _hoverColor: {r: 0.14901958, g: 0.8117647, b: 0.7924953, a: 0.8666667}
   _selectedColor: {r: 0.11485406, g: 0.20192194, b: 0.8396226, a: 0}

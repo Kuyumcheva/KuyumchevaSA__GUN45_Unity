@@ -214,7 +214,6 @@ namespace Tactics.Controllers.Commands {
                 }
             }
 
-            // Завершаем визуальное состояние только что сделанного хода
             if (_selectedCell != null)
             {
                 _selectedCell.SetSelected(false);
@@ -229,30 +228,33 @@ namespace Tactics.Controllers.Commands {
             _pendingTargetCell = null;
             _pendingMove = default;
 
-            bool captureAvailable = false;
-            List<Battlefield.MoveInfo> nextMoves = _battlefield.GetAvailableMoves(unit);
-
-            for (int i = 0; i < nextMoves.Count; i++)
+            if (move.CapturedCell != null)
             {
-                if (nextMoves[i].CapturedCell != null)
+                bool captureAvailable = false;
+                List<Battlefield.MoveInfo> nextMoves = _battlefield.GetAvailableMoves(unit);
+
+                for (int i = 0; i < nextMoves.Count; i++)
                 {
-                    captureAvailable = true;
-                    break;
+                    if (nextMoves[i].CapturedCell != null)
+                    {
+                        captureAvailable = true;
+                        break;
+                    }
                 }
-            }
 
-            if (captureAvailable)
-            {
-                _captureChainActive = true;
+                if (captureAvailable)
+                {
+                    _captureChainActive = true;
 
-                _selectedCell = unit.Cell;
-                HighlightMoves();
+                    _selectedCell = unit.Cell;
+                    HighlightMoves();
 
-                _selectedCell.SetSelected(true);
-                _battleController.SetStatus(GameStatus.Select);
+                    _selectedCell.SetSelected(true);
+                    _battleController.SetStatus(GameStatus.Select);
 
-                _isMoving = false;
-                yield break;
+                    _isMoving = false;
+                    yield break;
+                }
             }
 
             _captureChainActive = false;
