@@ -86,6 +86,13 @@ namespace Tactics.Controllers.Commands {
                 return;
             }
 
+            ResetSelection();
+
+            _battleController.SetStatus(GameStatus.None);
+        }
+
+        private void ResetSelection()
+        {
             ClearHighlights();
 
             if (_selectedCell != null)
@@ -101,13 +108,11 @@ namespace Tactics.Controllers.Commands {
             _selectedCell = null;
             _pendingTargetCell = null;
             _pendingMove = default;
-
-            _battleController.SetStatus(GameStatus.None);
         }
 
         private void SelectUnit(Cell cell)
         {
-            Cancel();
+            ResetSelection();
 
             _selectedCell = cell;
 
